@@ -16,6 +16,8 @@ mod inner_decoder;
 mod magic;
 mod magic_reader;
 pub mod read;
+#[cfg(feature = "sirocco")]
+mod sirocco_decoder;
 #[cfg(test)]
 pub mod test;
 mod tests;
