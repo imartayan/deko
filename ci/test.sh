@@ -56,6 +56,7 @@ do_test_miri() {
 clean
 #test_coverage_preamble
 test_all --no-default-features --features 'bzip2 flate2 xz zstd'
+test_all --no-default-features --features sirocco
 test_all_nightly --no-default-features --all-features
 #test_coverage_postamble
 # only `flate2` crate is pure Rust

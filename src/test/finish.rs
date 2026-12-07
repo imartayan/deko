@@ -19,6 +19,13 @@ impl<W: Write> Finish<W> for flate2::write::ZlibEncoder<W> {
     }
 }
 
+#[cfg(feature = "sirocco")]
+impl<W: Write> Finish<W> for sirocco::deflate::Writer<W> {
+    fn finish(self) -> Result<W, Error> {
+        Self::finish(self)
+    }
+}
+
 #[cfg(feature = "bzip2")]
 impl<W: Write> Finish<W> for bzip2::write::BzEncoder<W> {
     fn finish(self) -> Result<W, Error> {

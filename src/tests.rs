@@ -71,12 +71,42 @@ macro_rules! define_decoder_tests {
                 });
             }
 
+            #[cfg(feature = "sirocco")]
+            #[test]
+            fn write_sirocco_gz_read_any() {
+                use sirocco::deflate::Level;
+                use sirocco::deflate::Writer;
+                arbtest(|u| {
+                    let level = Level::new(u.int_in_range(0..=9)?);
+                    let writer = Writer::new(sirocco::Format::Gzip, level, Vec::new());
+                    write_some_read_any(writer, u)
+                });
+            }
+
+            #[cfg(feature = "sirocco")]
+            #[test]
+            fn write_sirocco_zlib_read_any() {
+                use sirocco::deflate::Level;
+                use sirocco::deflate::Writer;
+                arbtest(|u| {
+                    let level = Level::new(u.int_in_range(0..=9)?);
+                    let writer = Writer::new(sirocco::Format::Zlib, level, Vec::new());
+                    write_some_read_any(writer, u)
+                });
+            }
+
             #[test]
             fn test_any_decoder() {
                 #[cfg(feature = "flate2")]
                 test_read_trait(new_gz_reader);
                 #[cfg(feature = "flate2")]
                 test_read_trait(new_zlib_reader);
+                #[cfg(feature = "sirocco")]
+                test_read_trait(|v, u| new_sirocco_reader(sirocco::Format::Gzip, v, u));
+                #[cfg(feature = "sirocco")]
+                test_read_trait(|v, u| new_sirocco_reader(sirocco::Format::Zlib, v, u));
+                #[cfg(any(feature = "flate2", feature = "sirocco"))]
+                test_read_trait(new_multi_gz_reader);
                 #[cfg(feature = "bzip2")]
                 test_read_trait(new_bz_reader);
                 #[cfg(feature = "xz")]
@@ -160,6 +190,43 @@ macro_rules! define_decoder_tests {
                 writer.write_all(&bytes).unwrap();
                 let compressed: VecDeque<u8> = writer.finish().unwrap().into();
                 let reader = NBytesReader::new(compressed, u.int_in_range(1..=100).unwrap());
+                AnyDecoder::new(reader)
+            }
+
+            #[cfg(feature = "sirocco")]
+            fn new_sirocco_reader(
+                format: sirocco::Format,
+                vec: VecDeque<u8>,
+                u: &mut Unstructured,
+            ) -> AnyDecoder<NBytesReader<VecDeque<u8>>> {
+                use sirocco::deflate::Level;
+                use sirocco::deflate::Writer;
+                let level = Level::new(u.int_in_range(0..=9).unwrap());
+                let mut writer = Writer::new(format, level, Vec::new());
+                let bytes = vec.into_iter().collect::<Vec<_>>();
+                writer.write_all(&bytes).unwrap();
+                let compressed: VecDeque<u8> = writer.finish().unwrap().into();
+                let reader = NBytesReader::new(compressed, u.int_in_range(1..=100).unwrap());
+                AnyDecoder::new(reader)
+            }
+
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
+            fn new_multi_gz_reader(
+                vec: VecDeque<u8>,
+                u: &mut Unstructured,
+            ) -> AnyDecoder<NBytesReader<VecDeque<u8>>> {
+                use crate::write::AnyEncoder;
+                use crate::write::Compression;
+                let bytes = vec.into_iter().collect::<Vec<_>>();
+                let split = u.int_in_range(0..=bytes.len()).unwrap();
+                let mut compressed = Vec::new();
+                for chunk in [&bytes[..split], &bytes[split..]] {
+                    let level = Compression::Level(u.int_in_range(0..=9).unwrap());
+                    let mut writer = AnyEncoder::new(compressed, Format::Gz, level).unwrap();
+                    writer.write_all(chunk).unwrap();
+                    compressed = writer.finish().unwrap();
+                }
+                let reader = NBytesReader::new(compressed.into(), u.int_in_range(1..=100).unwrap());
                 AnyDecoder::new(reader)
             }
 
