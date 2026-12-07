@@ -29,7 +29,7 @@ nightly = []
 bzip2 = ["dep:bzip2"]
 flate2 = ["dep:flate2"]
 # Encode and decode gzip and zlib with sirocco instead of flate2.
-sirocco = ["flate2", "dep:sirocco"]
+sirocco = ["dep:sirocco"]
 xz = ["dep:xz"]
 zstd = ["dep:zstd"]
 

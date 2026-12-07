@@ -45,11 +45,11 @@ macro_rules! define_decoder {
             fn get_kind(&self) -> Format {
                 match self.inner {
                     InnerDecoder::Reader(..) => Format::Verbatim,
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     InnerDecoder::Gz(..) => Format::Gz,
                     #[cfg(feature = "bzip2")]
                     InnerDecoder::Bz(..) => Format::Bz,
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     InnerDecoder::Zlib(..) => Format::Zlib,
                     #[cfg(feature = "xz")]
                     InnerDecoder::Xz(..) => Format::Xz,
@@ -77,11 +77,11 @@ macro_rules! define_decoder {
                 }
                 match self.inner {
                     InnerDecoder::Reader(ref r) => r.get_ref(),
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     InnerDecoder::Gz(ref r) => r.get_ref().get_ref(),
                     #[cfg(feature = "bzip2")]
                     InnerDecoder::Bz(ref r) => r.get_ref().get_ref(),
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     InnerDecoder::Zlib(ref r) => r.get_ref().get_ref(),
                     #[cfg(feature = "xz")]
                     InnerDecoder::Xz(ref r) => r.get_ref().get_ref(),
@@ -98,11 +98,11 @@ macro_rules! define_decoder {
                 }
                 match self.inner {
                     InnerDecoder::Reader(ref mut r) => r.get_mut(),
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     InnerDecoder::Gz(ref mut r) => r.get_mut().get_mut(),
                     #[cfg(feature = "bzip2")]
                     InnerDecoder::Bz(ref mut r) => r.get_mut().get_mut(),
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     InnerDecoder::Zlib(ref mut r) => r.get_mut().get_mut(),
                     #[cfg(feature = "xz")]
                     InnerDecoder::Xz(ref mut r) => r.get_mut().get_mut(),
@@ -119,11 +119,11 @@ macro_rules! define_decoder {
                 }
                 match self.inner {
                     InnerDecoder::Reader(r) => r.into_inner(),
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     InnerDecoder::Gz(r) => r.into_inner().into_inner(),
                     #[cfg(feature = "bzip2")]
                     InnerDecoder::Bz(r) => r.into_inner().into_inner(),
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     InnerDecoder::Zlib(r) => r.into_inner().into_inner(),
                     #[cfg(feature = "xz")]
                     InnerDecoder::Xz(r) => r.into_inner().into_inner(),
@@ -196,11 +196,11 @@ macro_rules! dispatch_mut {
     ($inner:expr, $method:expr $(,$args:ident)*) => {
         match $inner {
             InnerDecoder::Reader(ref mut r) => $method(r, $($args),*),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             InnerDecoder::Gz(ref mut r) => $method(r, $($args),*),
             #[cfg(feature = "bzip2")]
             InnerDecoder::Bz(ref mut r) => $method(r, $($args),*),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             InnerDecoder::Zlib(ref mut r) => $method(r, $($args),*),
             #[cfg(feature = "xz")]
             InnerDecoder::Xz(ref mut r) => $method(r, $($args),*),
@@ -218,11 +218,11 @@ macro_rules! dispatch {
     ($inner:expr, $method:expr $(,$args:ident)*) => {
         match $inner {
             InnerDecoder::Reader(ref r) => $method(r, $($args),*),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             InnerDecoder::Gz(ref r) => $method(r, $($args),*),
             #[cfg(feature = "bzip2")]
             InnerDecoder::Bz(ref r) => $method(r, $($args),*),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             InnerDecoder::Zlib(ref r) => $method(r, $($args),*),
             #[cfg(feature = "xz")]
             InnerDecoder::Xz(ref r) => $method(r, $($args),*),

@@ -35,11 +35,11 @@ macro_rules! define_inner_decoder {
         enum InnerDecoder<R: $trait> {
             Empty(Empty),
             Reader(R),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Gz(MultiGzDecoder<R>),
             #[cfg(feature = "bzip2")]
             Bz(BzDecoder<R>),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Zlib(ZlibDecoder<R>),
             #[cfg(feature = "xz")]
             Xz(XzDecoder<R>),
@@ -67,7 +67,7 @@ macro_rules! define_inner_decoder {
                     magic if magic.starts_with(crate::ZSTD_MAGIC) => Ok(InnerDecoder::Zstd(
                         crate::zstd_decoder_new!($trait, reader)?,
                     )),
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     magic if magic.starts_with(crate::GZ_MAGIC) => {
                         Ok(InnerDecoder::Gz(MultiGzDecoder::new(reader)))
                     }
@@ -75,7 +75,7 @@ macro_rules! define_inner_decoder {
                     magic if magic.starts_with(crate::BZ_MAGIC) => {
                         Ok(InnerDecoder::Bz(BzDecoder::new(reader)))
                     }
-                    #[cfg(feature = "flate2")]
+                    #[cfg(any(feature = "flate2", feature = "sirocco"))]
                     [cmf, flg, ..] if crate::is_zlib_header(*cmf, *flg) => {
                         Ok(InnerDecoder::Zlib(ZlibDecoder::new(reader)))
                     }

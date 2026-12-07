@@ -7,7 +7,7 @@ pub(crate) const XZ_MAGIC: &[u8] = &[0xfd, b'7', b'z', b'X', b'Z', 0];
 #[cfg(feature = "zstd")]
 pub(crate) const ZSTD_MAGIC: &[u8] = &[0x28, 0xb5, 0x2f, 0xfd];
 // RFC1952
-#[cfg(feature = "flate2")]
+#[cfg(any(feature = "flate2", feature = "sirocco"))]
 pub(crate) const GZ_MAGIC: &[u8] = &[0x1f, 0x8b, 0x08];
 // https://en.wikipedia.org/wiki/Bzip2
 #[cfg(feature = "bzip2")]
@@ -19,7 +19,7 @@ const MAGICS: &[&[u8]] = &[
     XZ_MAGIC,
     #[cfg(feature = "zstd")]
     ZSTD_MAGIC,
-    #[cfg(feature = "flate2")]
+    #[cfg(any(feature = "flate2", feature = "sirocco"))]
     GZ_MAGIC,
     #[cfg(feature = "bzip2")]
     BZ_MAGIC,
@@ -28,14 +28,14 @@ const MAGICS: &[&[u8]] = &[
 /// Returns `true` if `cmf` and `flg` are the first two bytes of a zlib stream.
 ///
 /// See [RFC1950](https://www.rfc-editor.org/rfc/rfc1950).
-#[cfg(feature = "flate2")]
+#[cfg(any(feature = "flate2", feature = "sirocco"))]
 // `is_multiple_of` needs Rust 1.87
 #[allow(clippy::manual_is_multiple_of)]
 pub(crate) const fn is_zlib_header(cmf: u8, flg: u8) -> bool {
     is_zlib_cmf(cmf) && ((cmf as u16) * 256 + (flg as u16)) % 31 == 0
 }
 
-#[cfg(feature = "flate2")]
+#[cfg(any(feature = "flate2", feature = "sirocco"))]
 const fn is_zlib_cmf(cmf: u8) -> bool {
     // compression method is deflate, with a window of at most 32 KiB
     cmf & 0b1111 == 8 && (cmf >> 4) & 0b1111 <= 7
@@ -50,7 +50,7 @@ pub(crate) fn needs_more_magic(magic: &[u8]) -> bool {
     if magic.len() >= MAX_MAGIC_BYTES {
         return false;
     }
-    #[cfg(feature = "flate2")]
+    #[cfg(any(feature = "flate2", feature = "sirocco"))]
     if let [cmf] = magic {
         if is_zlib_cmf(*cmf) {
             return true;
@@ -76,7 +76,7 @@ mod tests {
         for magic in [&b"o"[..], b"ok", b"ok\n", b"{\"a\"", b"hello!"] {
             assert!(!needs_more_magic(magic), "{:?}", magic);
         }
-        #[cfg(feature = "flate2")]
+        #[cfg(any(feature = "flate2", feature = "sirocco"))]
         {
             assert!(needs_more_magic(&[0x78]));
             assert!(!needs_more_magic(&[0x78, 0x9c]));

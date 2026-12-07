@@ -5,13 +5,13 @@ pub enum Format {
     /// No encoding.
     Verbatim,
     /// Gzip encoding.
-    #[cfg(feature = "flate2")]
+    #[cfg(any(feature = "flate2", feature = "sirocco"))]
     Gz,
     /// Bzip2 encoding.
     #[cfg(feature = "bzip2")]
     Bz,
     /// Zlib encoding.
-    #[cfg(feature = "flate2")]
+    #[cfg(any(feature = "flate2", feature = "sirocco"))]
     Zlib,
     /// XZ encoding.
     #[cfg(feature = "xz")]

@@ -12,6 +12,11 @@ use xz::write::XzEncoder;
 #[cfg(feature = "zstd")]
 use zstd::stream::write::Encoder as ZstdEncoder;
 
+#[cfg(all(feature = "flate2", not(feature = "sirocco")))]
+type FlateCompression = flate2::Compression;
+#[cfg(feature = "sirocco")]
+type FlateCompression = sirocco::deflate::Level;
+
 #[cfg(feature = "sirocco")]
 type GzEncoder<W> = sirocco::deflate::Writer<W>;
 #[cfg(feature = "sirocco")]
@@ -24,13 +29,13 @@ pub enum AnyEncoder<W: Write> {
     /// Verbatim encoder.
     Verbatim(W),
     /// Gzip encoder.
-    #[cfg(feature = "flate2")]
+    #[cfg(any(feature = "flate2", feature = "sirocco"))]
     Gz(GzEncoder<W>),
     /// Bzip2 encoder.
     #[cfg(feature = "bzip2")]
     Bz(BzEncoder<W>),
     /// Zlib encoder.
-    #[cfg(feature = "flate2")]
+    #[cfg(any(feature = "flate2", feature = "sirocco"))]
     Zlib(ZlibEncoder<W>),
     /// XZ encoder.
     #[cfg(feature = "xz")]
@@ -77,11 +82,11 @@ impl<W: Write> AnyEncoder<W> {
     pub fn format(&self) -> Format {
         match self {
             Self::Verbatim(..) => Format::Verbatim,
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Gz(..) => Format::Gz,
             #[cfg(feature = "bzip2")]
             Self::Bz(..) => Format::Bz,
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Zlib(..) => Format::Zlib,
             #[cfg(feature = "xz")]
             Self::Xz(..) => Format::Xz,
@@ -94,11 +99,11 @@ impl<W: Write> AnyEncoder<W> {
     pub fn get_ref(&self) -> &W {
         match self {
             Self::Verbatim(ref w) => w,
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Gz(ref w) => w.get_ref(),
             #[cfg(feature = "bzip2")]
             Self::Bz(ref w) => w.get_ref(),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Zlib(ref w) => w.get_ref(),
             #[cfg(feature = "xz")]
             Self::Xz(ref w) => w.get_ref(),
@@ -111,11 +116,11 @@ impl<W: Write> AnyEncoder<W> {
     pub fn get_mut(&mut self) -> &mut W {
         match self {
             Self::Verbatim(ref mut w) => w,
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Gz(ref mut w) => w.get_mut(),
             #[cfg(feature = "bzip2")]
             Self::Bz(ref mut w) => w.get_mut(),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Zlib(ref mut w) => w.get_mut(),
             #[cfg(feature = "xz")]
             Self::Xz(ref mut w) => w.get_mut(),
@@ -130,11 +135,11 @@ impl<W: Write> AnyEncoder<W> {
     pub fn finish(self) -> Result<W, Error> {
         match self {
             Self::Verbatim(w) => Ok(w),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Gz(w) => w.finish(),
             #[cfg(feature = "bzip2")]
             Self::Bz(w) => w.finish(),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Zlib(w) => w.finish(),
             #[cfg(feature = "xz")]
             Self::Xz(w) => w.finish(),
@@ -202,12 +207,16 @@ impl Compression {
     pub fn to_level(self, encoder: Format) -> CompressionLevel {
         match encoder {
             Format::Verbatim => CompressionLevel::None,
-            #[cfg(feature = "flate2")]
+            #[cfg(all(feature = "flate2", not(feature = "sirocco")))]
             Format::Gz => CompressionLevel::Gz(self.to_flate2()),
+            #[cfg(feature = "sirocco")]
+            Format::Gz => CompressionLevel::Gz(self.to_sirocco()),
             #[cfg(feature = "bzip2")]
             Format::Bz => CompressionLevel::Bz(self.to_bzip2()),
-            #[cfg(feature = "flate2")]
+            #[cfg(all(feature = "flate2", not(feature = "sirocco")))]
             Format::Zlib => CompressionLevel::Zlib(self.to_flate2()),
+            #[cfg(feature = "sirocco")]
+            Format::Zlib => CompressionLevel::Zlib(self.to_sirocco()),
             #[cfg(feature = "xz")]
             Format::Xz => CompressionLevel::Xz(self.to_xz()),
             #[cfg(feature = "zstd")]
@@ -215,7 +224,7 @@ impl Compression {
         }
     }
 
-    #[cfg(feature = "flate2")]
+    #[cfg(all(feature = "flate2", not(feature = "sirocco")))]
     fn to_flate2(self) -> flate2::Compression {
         match self {
             Self::Fast => flate2::Compression::fast(),
@@ -274,14 +283,14 @@ pub enum CompressionLevel {
     /// No compression
     None,
     /// Gzip compression level.
-    #[cfg(feature = "flate2")]
-    Gz(flate2::Compression),
+    #[cfg(any(feature = "flate2", feature = "sirocco"))]
+    Gz(FlateCompression),
     /// Bzip2 compression level.
     #[cfg(feature = "bzip2")]
     Bz(bzip2::Compression),
     /// Zlib compression level.
-    #[cfg(feature = "flate2")]
-    Zlib(flate2::Compression),
+    #[cfg(any(feature = "flate2", feature = "sirocco"))]
+    Zlib(FlateCompression),
     /// XZ compression level (1–9).
     #[cfg(feature = "xz")]
     Xz(u32),
@@ -294,11 +303,11 @@ macro_rules! dispatch_mut {
     ($inner:expr, $method:expr $(,$args:ident)*) => {
         match $inner {
             Self::Verbatim(ref mut w) => $method(w, $($args),*),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Gz(ref mut w) => $method(w, $($args),*),
             #[cfg(feature = "bzip2")]
             Self::Bz(ref mut w) => $method(w, $($args),*),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Zlib(ref mut w) => $method(w, $($args),*),
             #[cfg(feature = "xz")]
             Self::Xz(ref mut w) => $method(w, $($args),*),
@@ -315,11 +324,11 @@ macro_rules! dispatch {
     ($inner:expr, $method:expr $(,$args:ident)*) => {
         match $inner {
             Self::Verbatim(ref w) => $method(w, $($args),*),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Gz(ref w) => $method(w, $($args),*),
             #[cfg(feature = "bzip2")]
             Self::Bz(ref w) => $method(w, $($args),*),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Self::Zlib(ref w) => $method(w, $($args),*),
             #[cfg(feature = "xz")]
             Self::Xz(ref w) => $method(w, $($args),*),
@@ -373,10 +382,16 @@ mod tests {
         } else {
             match format {
                 Format::Verbatim => Box::new(inner),
-                #[cfg(feature = "flate2")]
+                #[cfg(all(feature = "flate2", not(feature = "sirocco")))]
                 Format::Gz => Box::new(flate2::read::GzDecoder::new(inner)),
-                #[cfg(feature = "flate2")]
+                #[cfg(feature = "sirocco")]
+                Format::Gz => Box::new(sirocco::inflate::Reader::new(sirocco::Format::Gzip, inner)),
+                #[cfg(all(feature = "flate2", not(feature = "sirocco")))]
                 Format::Zlib => Box::new(flate2::read::ZlibDecoder::new(inner)),
+                #[cfg(feature = "sirocco")]
+                Format::Zlib => {
+                    Box::new(sirocco::inflate::Reader::new(sirocco::Format::Zlib, inner))
+                }
                 #[cfg(feature = "bzip2")]
                 Format::Bz => Box::new(bzip2::read::BzDecoder::new(inner)),
                 #[cfg(feature = "xz")]
@@ -395,9 +410,9 @@ mod tests {
         let compression = u.arbitrary()?;
         Ok(match format {
             Format::Verbatim => compression,
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Format::Gz => compression.clamp(0, 9),
-            #[cfg(feature = "flate2")]
+            #[cfg(any(feature = "flate2", feature = "sirocco"))]
             Format::Zlib => compression.clamp(0, 9),
             #[cfg(feature = "bzip2")]
             Format::Bz => compression.clamp(1, 9),
